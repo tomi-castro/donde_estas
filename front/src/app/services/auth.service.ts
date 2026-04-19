@@ -20,12 +20,16 @@ export interface LoginResponse {
   providedIn: 'root'
 })
 export class AuthService {
-  private apiUrl = 'http://localhost:8080/auth';
+  private apiUrl = 'api';
   private readonly TOKEN_KEY = 'auth_token';
   private readonly SESSION_DURATION_MINUTES = 10;
   private userCache: LoginResponse | null = null;
+  private currentUserIdCache: String | null = null;
   private userUpdated$ = new BehaviorSubject<LoginResponse | null>(null);
   public userUpdates$ = this.userUpdated$.asObservable();
+  private usuariosMock =
+    [{ id: 1, nombre: 'Juan', apellido: 'Pérez', email: 'admin@ejemplo.com', clave: 'admin', telefono: '123456789', barrio: 'Centro', ciudad: 'Ciudad X', puntos: 100 },
+     { id: 2, nombre: 'María', apellido: 'Gómez', email: 'usuario@ejemplo.com', clave: 'usuario', telefono: '987654321', barrio: 'Norte', ciudad: 'Ciudad Y', puntos: 150 }];
 
   constructor(
     private http: HttpClient,
@@ -50,7 +54,7 @@ export class AuthService {
         return cookie.substring(nameEQ.length, cookie.length);
       }
     }
-    return null;
+    return null
   }
 
   private deleteCookie(name: string): void {
@@ -61,17 +65,42 @@ export class AuthService {
 
   login(email: string, password: string): Observable<LoginResponse> {
     const loginRequest: LoginRequest = { email, clave: password };
-    
-    return this.http.post<LoginResponse>(`${this.apiUrl}/login`, loginRequest)
-      .pipe(
-        tap(response => {
-          this.setCookie(this.TOKEN_KEY, response.token, this.SESSION_DURATION_MINUTES);
-          this.userCache = response;
-          this.userUpdated$.next(response);
-        })
-      );
-  }
+    return this.findUserByEmail(loginRequest) ? new Observable<LoginResponse>(observer => {
+      const response = this.findUserByEmail(loginRequest) as LoginResponse;
+      this.setCookie(this.TOKEN_KEY, response.token, this.SESSION_DURATION_MINUTES);
+      this.userCache = response;
+      this.userUpdated$.next(response);
+      observer.next(response);
+      observer.complete();
+      localStorage.setItem('currentUserToken', response.token);
+    }) : new Observable<LoginResponse>(observer => {
+      observer.error('Credenciales inválidas');
+    });
 
+
+    // return this.http.post<LoginResponse>(`${this.apiUrl}/login`, loginRequest)
+    //   .pipe(
+    //     tap(response => {
+    //       this.setCookie(this.TOKEN_KEY, response.token, this.SESSION_DURATION_MINUTES);
+    //       this.userCache = response;
+    //       this.userUpdated$.next(response);
+    //     })
+    //   );
+  }
+  private findUserByEmail(loginRequest: LoginRequest): LoginResponse | null {
+    const { email, clave } = loginRequest;
+    const user = this.usuariosMock.find(u => u.email === email && u.clave === clave);
+    if (user) {
+      return {
+        token: user.id.toString(), // En un caso real, esto sería un JWT generado por el backend
+        userId: user.id,
+        email: user.email,
+        nombre: `${user.nombre} ${user.apellido}`,
+        expiresIn: 60 * this.SESSION_DURATION_MINUTES
+      };
+    }
+    return null;
+  }
   logout(): void {
     this.deleteCookie(this.TOKEN_KEY);
     this.userCache = null;
@@ -97,7 +126,7 @@ export class AuthService {
       });
     }
 
-    return this.http.get<LoginResponse>(`${this.apiUrl}/me`).pipe(
+    return this.http.get<LoginResponse>(`${this.apiUrl}/me/${localStorage.getItem('currentUserToken')}`).pipe(
       tap(response => {
         this.userCache = response;
         this.userUpdated$.next(response);

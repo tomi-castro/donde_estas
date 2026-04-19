@@ -21,7 +21,7 @@ export interface AvistamientoRequest {
 
 @Injectable({ providedIn: 'root' })
 export class AvistamientoService {
-  private apiUrl = 'http://localhost:8080/avistamiento';
+  private apiUrl = 'api/avistamientos';
 
   constructor(private http: HttpClient) {}
 

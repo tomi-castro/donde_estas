@@ -6,7 +6,7 @@ import { Publicacion } from '../features/models.model';
 
 @Injectable({ providedIn: 'root' })
 export class PublicacionService {
-  private apiUrl = 'http://localhost:8080/publicacion';
+  private apiUrl = 'api/publicaciones';
   constructor(private http: HttpClient) {} 
   getPublicacions(): Observable<Publicacion[]> {
     return this.http.get<Publicacion[]>(this.apiUrl).pipe(

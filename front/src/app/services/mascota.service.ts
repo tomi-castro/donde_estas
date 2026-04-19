@@ -1,17 +1,20 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, map } from 'rxjs/operators';
 import { Mascota, Foto } from '../features/models.model';
 
 @Injectable({ providedIn: 'root' })
 export class MascotaService {
-  private apiUrl = 'http://localhost:8080/mascota';
+  private apiUrl = 'api/mascotas';
 
   constructor(private http: HttpClient) {}
-
+// filtrar observable por usuario
   getMascotasByUsuario(usuarioId: number): Observable<Mascota[]> {
-    return this.http.get<Mascota[]>(`${this.apiUrl}/usuario/${usuarioId}`).pipe(
+    return this.http.get<Mascota[]>(this.apiUrl).pipe(
+      map(mascotas =>
+        mascotas.filter(mascota => (mascota as Mascota & { usuarioId: number }).usuarioId === usuarioId)
+      ),
       catchError(error => {
         console.error('Error fetching mascotas:', error);
         return throwError(() => error);

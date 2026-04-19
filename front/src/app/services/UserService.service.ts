@@ -6,7 +6,7 @@ import { catchError } from 'rxjs/operators';
 export interface User {id: number; nombre: string; apellido: string; clave: string; email: string; telefono: string; barrio: string; ciudad: string; rol_id: number;}
 @Injectable({ providedIn: 'root' })
 export class UserService {
-  private apiUrl = 'http://localhost:8080/user';
+  private apiUrl = 'api/user';
   constructor(private http: HttpClient) {} 
   getUsers(): Observable<User[]> {
     return this.http.get<User[]>(this.apiUrl).pipe(
@@ -25,7 +25,7 @@ export class UserService {
     );
   }
   addUser(user: Partial<User>): Observable<User> {
-    return this.http.post<User>(this.apiUrl + "/crear", user).pipe(
+    return this.http.post<User>(this.apiUrl, user).pipe(
       catchError(error => {
         return throwError(() => error);
       })
